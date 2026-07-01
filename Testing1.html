@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Classroom Seating</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: #f4f4f4; 
+            margin: 0; 
+            padding: 10px; 
+        }
+        h1 { margin: 8px 0; font-size: 20px; text-align: center; }
+        .classroom { 
+            border: 4px solid #333; 
+            background: white; 
+            padding: 12px; 
+            margin-bottom: 12px; 
+        }
+        .wall { text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 8px; }
+        .door-row { 
+            display: flex; 
+            justify-content: flex-start; 
+            font-size: 16px; 
+            font-weight: bold; 
+            margin: 8px 0; 
+        }
+        .extra-seats { 
+            display: flex; 
+            justify-content: flex-end; 
+            gap: 8px; 
+            margin-bottom: 12px; 
+        }
+        .row-label { 
+            font-weight: bold; 
+            font-size: 15px; 
+            color: #444; 
+            text-align: right; 
+            padding-right: 8px; 
+            min-width: 60px; 
+        }
+        .grid { 
+            display: grid; 
+            grid-template-columns: 70px repeat(5, 1fr); 
+            gap: 6px 8px; 
+            align-items: center; 
+        }
+        .seat { 
+            border: 2px solid #555; 
+            padding: 10px 6px; 
+            text-align: center; 
+            background: #f8f9fa; 
+            border-radius: 6px; 
+            min-height: 70px; 
+        }
+        .seat.present { background: #d4edda; border-color: #28a745; }
+        .seat-number { font-weight: bold; font-size: 14px; }
+        .student-name { margin-top: 4px; font-weight: bold; color: #1565c0; font-size: 13px; }
+        button { 
+            padding: 10px 20px; 
+            font-size: 16px; 
+            background: #1a73e8; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            display: block; 
+            margin: 10px auto; 
+        }
+        .status { text-align: center; margin-top: 8px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <h1>📊 Live Classroom Seating Plan</h1>
+    <div class="classroom">
+        <div class="wall">牆</div>
+        
+        <div class="door-row">
+            <div>門口</div>
+        </div>
+
+        <div class="extra-seats">
+            <div class="seat" id="seat31"><div class="seat-number">31</div><div class="student-name" id="n31"></div></div>
+            <div class="seat" id="seat32"><div class="seat-number">32</div><div class="student-name" id="n32"></div></div>
+        </div>
+
+        <div class="grid" id="grid"></div>
+
+        <div style="text-align:center; margin-top:10px; font-weight:bold;">Summer</div>
+    </div>
+
+    <button onclick="loadData()">🔄 Refresh Now</button>
+
+    <div class="status" id="status">Loading...</div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbz9jeSk-9sMrlWf-XqgpGVeowT8JJGiOnIWRw-Si_aUrA-0ezuQz8lc6Q2vGwv-2umMww/exec";
+
+        const rows = [
+            {label: "第六行", seats: [26,27,28,29,30]},
+            {label: "第五行", seats: [21,22,23,24,25]},
+            {label: "第四行", seats: [16,17,18,19,20]},
+            {label: "第三行", seats: [11,12,13,14,15]},
+            {label: "第二行", seats: [6,7,8,9,10]},
+            {label: "第一行", seats: [1,2,3,4,5]}
+        ];
+
+        async function loadData() {
+            document.getElementById('status').textContent = "Loading...";
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+
+                for (let i = 1; i <= 32; i++) {
+                    const el = document.getElementById('n' + i);
+                    if (el) {
+                        el.textContent = '';
+                        el.parentElement.classList.remove('present');
+                    }
+                }
+
+                data.forEach(item => {
+                    const el = document.getElementById('n' + item.seat);
+                    if (el) {
+                        el.textContent = item.name || '';
+                        el.parentElement.classList.add('present');
+                    }
+                });
+
+                document.getElementById('status').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+            } catch(e) {
+                document.getElementById('status').textContent = "Error";
+            }
+        }
+
+        const grid = document.getElementById('grid');
+
+        rows.forEach(row => {
+            // Row label
+            const label = document.createElement('div');
+            label.className = 'row-label';
+            label.textContent = row.label;
+            grid.appendChild(label);
+
+            // Seats
+            row.seats.forEach(num => {
+                const seat = document.createElement('div');
+                seat.className = 'seat';
+                seat.innerHTML = `<div class="seat-number">${num}</div><div class="student-name" id="n${num}"></div>`;
+                grid.appendChild(seat);
+            });
+        });
+
+        loadData();
+        setInterval(loadData, 30000);
+    </script>
+</body>
+</html>
